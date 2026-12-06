@@ -6,22 +6,44 @@ const pct = (x) => (x === null || x === undefined ? "n/a" : `${x >= 0 ? "+" : ""
 const usd = (x) => (x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : `$${Math.round(x / 1e3)}K`);
 const COLORS = { Leading: "#16a34a", Weakening: "#d97706", Lagging: "#dc2626", Improving: "#2563eb", "n/a": "#6b7280" };
 
-export function chartSvg(snap, { width = 720, height = 520 } = {}) {
-  const pad = 56;
+// Square-root scale spreads the cluster near zero; axis limits come from the solid
+// (not low-confidence) narratives, and outliers are pinned to the edge with an arrow.
+const tr = (v) => Math.sign(v) * Math.sqrt(Math.abs(v));
+
+export function chartSvg(snap, { width = 760, height = 560 } = {}) {
+  const pad = 60;
   const rows = (snap?.rows ?? []).filter((r) => r.vsSol.d30 !== null && r.vsSol.d7 !== null);
-  const maxX = Math.max(0.05, ...rows.map((r) => Math.abs(r.vsSol.d30))) * 1.15;
-  const maxY = Math.max(0.05, ...rows.map((r) => Math.abs(r.vsSol.d7))) * 1.15;
-  const sx = (x) => pad + ((x + maxX) / (2 * maxX)) * (width - 2 * pad);
-  const sy = (y) => height - pad - ((y + maxY) / (2 * maxY)) * (height - 2 * pad);
+  const solid = rows.filter((r) => !r.lowConfidence);
+  const basis = solid.length ? solid : rows;
+  const maxX = Math.max(tr(0.05), ...basis.map((r) => Math.abs(tr(r.vsSol.d30)))) * 1.15;
+  const maxY = Math.max(tr(0.05), ...basis.map((r) => Math.abs(tr(r.vsSol.d7)))) * 1.15;
+  const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  const sx = (x) => pad + ((clamp(tr(x), maxX) + maxX) / (2 * maxX)) * (width - 2 * pad);
+  const sy = (y) => height - pad - ((clamp(tr(y), maxY) + maxY) / (2 * maxY)) * (height - 2 * pad);
   const cx = sx(0);
   const cy = sy(0);
-  const maxCap = Math.max(1, ...rows.map((r) => r.marketCap));
-  const dots = rows
+  const maxCap = Math.max(1, ...basis.map((r) => r.marketCap));
+  const placed = [];
+  const order = [...rows].sort((a, b) => b.marketCap - a.marketCap);
+  const dots = order
     .map((r) => {
-      const rad = 4 + 14 * Math.sqrt(r.marketCap / maxCap);
+      const rad = 4 + 14 * Math.sqrt(Math.min(1, r.marketCap / maxCap));
       const x = sx(r.vsSol.d30);
       const y = sy(r.vsSol.d7);
-      return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${COLORS[r.quadrant]}" fill-opacity="${r.lowConfidence ? 0.3 : 0.75}"/><text x="${(x + rad + 3).toFixed(1)}" y="${(y + 4).toFixed(1)}" font-size="11" fill="#111">${esc(r.name)}</text></g>`;
+      const out = Math.abs(tr(r.vsSol.d30)) > maxX || Math.abs(tr(r.vsSol.d7)) > maxY;
+      const label = `${r.name}${out ? " (off scale)" : ""}`;
+      const w = label.length * 6.2;
+      const left = x + rad + w + 4 > width - 4;
+      let lx = left ? x - rad - 3 - w : x + rad + 3;
+      let ly = y + 4;
+      for (let i = 0; i < 8; i++) {
+        const hit = placed.some((p) => lx < p.x + p.w && lx + w > p.x && ly - 10 < p.y && ly > p.y - 10);
+        if (!hit) break;
+        ly += i % 2 === 0 ? 12 * (i + 1) : -12 * (i + 1);
+      }
+      placed.push({ x: lx, y: ly, w });
+      const lead = Math.abs(ly - (y + 4)) > 1 ? `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(left ? lx + w : lx).toFixed(1)}" y2="${(ly - 4).toFixed(1)}" stroke="#d1d5db"/>` : "";
+      return `<g>${lead}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${COLORS[r.quadrant]}" fill-opacity="${r.lowConfidence ? 0.25 : 0.7}"/><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="11" fill="${r.lowConfidence ? "#9ca3af" : "#111"}">${esc(label)}</text></g>`;
     })
     .join("");
   const q = (label, x, y, anchor) => `<text x="${x}" y="${y}" font-size="13" font-weight="600" fill="${COLORS[label]}" text-anchor="${anchor}">${label}</text>`;
@@ -29,11 +51,11 @@ export function chartSvg(snap, { width = 720, height = 520 } = {}) {
 <rect width="100%" height="100%" fill="#fff"/>
 <line x1="${pad}" y1="${cy}" x2="${width - pad}" y2="${cy}" stroke="#9ca3af"/>
 <line x1="${cx}" y1="${pad}" x2="${cx}" y2="${height - pad}" stroke="#9ca3af"/>
-${q("Leading", width - pad, pad - 10, "end")}${q("Improving", pad, pad - 10, "start")}${q("Lagging", pad, height - pad + 30, "start")}${q("Weakening", width - pad, height - pad + 30, "end")}
-<text x="${width / 2}" y="${height - 8}" font-size="12" text-anchor="middle" fill="#374151">30-day return vs SOL →</text>
-<text x="14" y="${height / 2}" font-size="12" text-anchor="middle" fill="#374151" transform="rotate(-90 14 ${height / 2})">7-day return vs SOL →</text>
+${q("Leading", width - pad, pad - 12, "end")}${q("Improving", pad, pad - 12, "start")}${q("Lagging", pad, height - pad + 30, "start")}${q("Weakening", width - pad, height - pad + 30, "end")}
+<text x="${width / 2}" y="${height - 10}" font-size="12" text-anchor="middle" fill="#374151">30-day return vs SOL → (square-root scale)</text>
+<text x="16" y="${height / 2}" font-size="12" text-anchor="middle" fill="#374151" transform="rotate(-90 16 ${height / 2})">7-day return vs SOL →</text>
 ${dots}
-<text x="${width - 8}" y="${height - 8}" font-size="10" text-anchor="end" fill="#6b7280">${ATTRIBUTION}</text>
+<text x="${width - 8}" y="${height - 10}" font-size="10" text-anchor="end" fill="#6b7280">${ATTRIBUTION}</text>
 </svg>`;
 }
 
@@ -53,7 +75,7 @@ export function pageHtml(snap, { status } = {}) {
 <p class="sub">Which Solana narratives is money rotating into, and out of? Each narrative is a basket of Solana tokens from a CoinGecko category, measured against SOL.</p>
 ${snap ? `<p class="sub">SOL ${snap.sol.price ? "$" + snap.sol.price.toFixed(2) : ""}: ${pct(snap.sol.d7)} 7d, ${pct(snap.sol.d30)} 30d. Updated ${esc(snap.asOf)} UTC. ${rows.length} narratives.</p>` : `<p class="box">${esc(status ?? "First snapshot is loading. Refresh in a few minutes.")}</p>`}
 ${ins ? `<div class="box"><b>This week</b><ul>${ins}</ul></div>` : ""}
-${snap ? `<img class="chart" src="/chart.svg" alt="Rotation chart: 30-day vs 7-day return against SOL for each Solana narrative" width="720" height="520">` : ""}
+${snap ? `<img class="chart" src="/chart.svg" alt="Rotation chart: 30-day vs 7-day return against SOL for each Solana narrative" width="760" height="560">` : ""}
 ${snap ? `<h2>All narratives</h2><table><thead><tr><th>Narrative</th><th>Phase</th><th>7d vs SOL</th><th>30d vs SOL</th><th>24h</th><th>Up this week</th><th>Tokens</th><th>Market cap</th><th>Top token share</th><th>Top movers 7d</th></tr></thead><tbody>${table}</tbody></table>` : ""}
 <div class="box"><b>How to read it</b><ul>
 <li><b>Improving</b>: lagged SOL over 30 days but beat it this week. Money may be rotating in.</li>
