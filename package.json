@@ -1,0 +1,14 @@
+{
+  "name": "solana-narrative-rotation",
+  "version": "0.1.0",
+  "description": "Which Solana narratives is money rotating into? A relative-rotation view of Solana token narratives versus SOL, built on CoinGecko API data.",
+  "main": "src/server.js",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
