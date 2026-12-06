@@ -86,7 +86,7 @@ export function buildRotation({ narratives, marketsByCategory, solanaIds, exclud
     const row = narrativeRow(n, marketsByCategory[n.id], { solanaIds, excludeIds, sol, minMembers });
     if (row) rows.push(row);
   }
-  rows.sort((a, b) => (b.vsSol.d7 ?? -Infinity) - (a.vsSol.d7 ?? -Infinity));
+  rows.sort((a, b) => a.lowConfidence - b.lowConfidence || (b.vsSol.d7 ?? -Infinity) - (a.vsSol.d7 ?? -Infinity));
   return {
     sol: {
       price: num(sol?.current_price),
@@ -114,7 +114,10 @@ export function insights(rows) {
     out.push(`Rotating out: ${weakening.slice(0, 2).map((r) => `${r.name} (${pct(r.vsSol.d7)} vs SOL this week, after ${pct(r.vsSol.d30)} over 30 days)`).join("; ")}.`);
   if (leading[0]) out.push(`Still leading on both windows: ${leading.slice(0, 3).map((r) => r.name).join(", ")}.`);
   const broad = solid.filter((r) => r.breadth7 !== null).sort((a, b) => b.breadth7 - a.breadth7)[0];
-  if (broad) out.push(`Broadest rally: ${broad.name}, with ${Math.round(broad.breadth7 * 100)}% of its ${broad.members} Solana tokens up this week.`);
+  if (broad && broad.breadth7 >= 0.5)
+    out.push(`Broadest rally: ${broad.name}, with ${Math.round(broad.breadth7 * 100)}% of its ${broad.members} Solana tokens up this week.`);
+  else if (broad)
+    out.push(`Narrow week: in no narrative were most tokens up; the best was ${broad.name} at ${Math.round(broad.breadth7 * 100)}%.`);
   const concentrated = rows.filter((r) => (r.topCoin.share ?? 0) > 0.6 && Math.abs(r.vsSol.d7 ?? 0) > 0.05)[0];
   if (concentrated)
     out.push(`Caution: ${concentrated.name}'s move is mostly one token (${concentrated.topCoin.symbol} is ${Math.round(concentrated.topCoin.share * 100)}% of its market cap).`);

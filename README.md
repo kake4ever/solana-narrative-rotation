@@ -4,6 +4,10 @@
 
 A live relative-rotation view of Solana token narratives (AI agents, memes, DeFi, DePIN, RWA, liquid staking and more), each measured against SOL over 7 and 30 days. Built for the Long Tail hackathon (Analytics, Data & Media track). Data by CoinGecko API.
 
+![Solana Narrative Rotation](docs/screenshot-home.jpg)
+
+Live: https://solana-narrative-rotation.onrender.com
+
 ## What it shows
 - **Rotation chart**: x = 30-day return vs SOL, y = 7-day return vs SOL. Bubble size = market cap.
   - **Improving**: lagged SOL over 30 days, beat it this week (money may be rotating in)
