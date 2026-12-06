@@ -58,7 +58,7 @@ ${snap ? `<h2>All narratives</h2><table><thead><tr><th>Narrative</th><th>Phase</
 <div class="box"><b>How to read it</b><ul>
 <li><b>Improving</b>: lagged SOL over 30 days but beat it this week. Money may be rotating in.</li>
 <li><b>Leading</b>: beat SOL over both windows. <b>Weakening</b>: beat SOL over 30 days but fell behind this week. <b>Lagging</b>: behind on both.</li>
-<li>A narrative's return is its basket return, weighted by each token's market cap at the start of the window. Stablecoins, wrapped and bridged tokens are left out. Only tokens with a Solana address count.</li>
+<li>A narrative's return is its basket return, weighted by each token's market cap at the start of the window. Stablecoins, wrapped and bridged tokens are left out. Only Solana-native tokens count: Ethereum tokens with a bridged copy on Solana are left out.</li>
 <li>"Low confidence" means fewer than 5 tokens, under $5M market cap, or one token over 70% of the basket.</li>
 </ul></div>
 <p>JSON: <a href="/api/rotation">/api/rotation</a> · Chart: <a href="/chart.svg">/chart.svg</a></p>

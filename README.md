@@ -16,7 +16,7 @@ A live relative-rotation view of Solana token narratives (AI agents, memes, DeFi
 
 ## Method
 1. Narratives are CoinGecko categories (curated list plus any category whose id names Solana). Whole-ecosystem lists are skipped.
-2. A token counts only if CoinGecko lists a Solana address for it (`/coins/list?include_platform=true`). SOL itself, stablecoins, wrapped and bridged tokens are excluded.
+2. A token counts only if Solana is its only or first listed platform in `/coins/list?include_platform=true` (so Ethereum tokens with a bridged copy on Solana, like LINK or AAVE, are left out). SOL itself, stablecoins, wrapped and bridged tokens, and stable-like tokens (moved under 1% in 7 days and under 3% in 30 days) are excluded.
 3. For each narrative, the top 250 coins by market cap come from `/coins/markets?category=...&price_change_percentage=24h,7d,30d`.
 4. Basket return = sum(cap now) / sum(cap now / (1 + r)) - 1, i.e. weighted by market cap at the **start** of the window (constant-supply assumption).
 5. Return vs SOL = (1 + basket) / (1 + SOL) - 1.

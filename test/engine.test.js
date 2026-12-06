@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basketReturn, relative, quadrant, narrativeRow, buildRotation } from "../src/engine.js";
+import { basketReturn, relative, quadrant, narrativeRow, buildRotation, stableLike } from "../src/engine.js";
 import { pickNarratives } from "../src/narratives.js";
-import { loadSnapshot } from "../src/loader.js";
+import { loadSnapshot, solanaKind } from "../src/loader.js";
 import { createCoingecko } from "../src/coingecko.js";
 import { chartSvg, pageHtml } from "../src/render.js";
 
@@ -96,4 +96,18 @@ test("end to end with a fake Coingecko", async () => {
   assert.ok(html.includes("Data by CoinGecko API"));
   assert.ok(chartSvg(snap).includes("<svg"));
   assert.ok(!html.includes("api-key"));
+});
+
+test("Solana-native vs bridged", () => {
+  assert.equal(solanaKind({ solana: "Mint1" }), "native");
+  assert.equal(solanaKind({ solana: "Mint1", ethereum: "0x1" }), "native");
+  assert.equal(solanaKind({ ethereum: "0x1", solana: "Mint1" }), "bridged");
+  assert.equal(solanaKind({ "": "", solana: "Mint1" }), "native");
+  assert.equal(solanaKind({ ethereum: "0x1" }), "none");
+  assert.equal(solanaKind(null), "none");
+});
+
+test("stable-like tokens are left out", () => {
+  assert.equal(stableLike(row("susde", 1e9, 0, 0.3, 0.9)), true);
+  assert.equal(stableLike(row("jitosol", 1e9, 1, -9, -21)), false);
 });

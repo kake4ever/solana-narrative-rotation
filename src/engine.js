@@ -31,9 +31,16 @@ export function quadrant(x, y) {
 
 // solanaIds: Set of coin ids that have a Solana token address (or are SOL itself).
 // excludeIds: Set of stablecoins / wrapped / bridged ids to leave out.
+// Stablecoin-like tokens (including yield-bearing dollars) barely move; they are not narrative bets.
+export function stableLike(r) {
+  const d7 = num(r[HORIZONS.d7]);
+  const d30 = num(r[HORIZONS.d30]);
+  return d7 !== null && d30 !== null && Math.abs(d7) < 1 && Math.abs(d30) < 3;
+}
+
 export function narrativeRow(narrative, marketRows, { solanaIds, excludeIds, sol, minMembers = 3 }) {
   const members = (marketRows ?? []).filter(
-    (r) => solanaIds.has(r.id) && !excludeIds.has(r.id) && r.id !== "solana" && num(r.market_cap) > 0,
+    (r) => solanaIds.has(r.id) && !excludeIds.has(r.id) && r.id !== "solana" && num(r.market_cap) > 0 && !stableLike(r),
   );
   if (members.length < minMembers) return null;
   const solRet = {
