@@ -28,7 +28,7 @@ async function refresh() {
 }
 
 const send = (res, code, type, body, extra = {}) => {
-  res.writeHead(code, { "content-type": type, "cache-control": "public, max-age=300", ...extra });
+  res.writeHead(code, { "content-type": type, "cache-control": "public, max-age=60", ...extra });
   res.end(body);
 };
 

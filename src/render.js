@@ -75,7 +75,7 @@ export function pageHtml(snap, { status } = {}) {
 <p class="sub">Which Solana narratives is money rotating into, and out of? Each narrative is a basket of Solana tokens from a CoinGecko category, measured against SOL.</p>
 ${snap ? `<p class="sub">SOL ${snap.sol.price ? "$" + snap.sol.price.toFixed(2) : ""}: ${pct(snap.sol.d7)} 7d, ${pct(snap.sol.d30)} 30d. Updated ${esc(snap.asOf)} UTC. ${rows.length} narratives.</p>` : `<p class="box">${esc(status ?? "First snapshot is loading. Refresh in a few minutes.")}</p>`}
 ${ins ? `<div class="box"><b>This week</b><ul>${ins}</ul></div>` : ""}
-${snap ? `<img class="chart" src="/chart.svg" alt="Rotation chart: 30-day vs 7-day return against SOL for each Solana narrative" width="760" height="560">` : ""}
+${snap ? `<img class="chart" src="/chart.svg?t=${encodeURIComponent(snap.asOf)}" alt="Rotation chart: 30-day vs 7-day return against SOL for each Solana narrative" width="760" height="560">` : ""}
 ${snap ? `<h2>All narratives</h2><table><thead><tr><th>Narrative</th><th>Phase</th><th>7d vs SOL</th><th>30d vs SOL</th><th>24h</th><th>Up this week</th><th>Tokens</th><th>Market cap</th><th>Top token share</th><th>Top movers 7d</th></tr></thead><tbody>${table}</tbody></table>` : ""}
 <div class="box"><b>How to read it</b><ul>
 <li><b>Improving</b>: lagged SOL over 30 days but beat it this week. Money may be rotating in.</li>
