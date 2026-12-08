@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basketReturn, relative, quadrant, narrativeRow, buildRotation, stableLike } from "../src/engine.js";
+import { basketReturn, relative, quadrant, narrativeRow, buildRotation, stableLike, attachOnchain } from "../src/engine.js";
 import { pickNarratives } from "../src/narratives.js";
 import { loadSnapshot, solanaKind } from "../src/loader.js";
 import { createCoingecko } from "../src/coingecko.js";
@@ -77,7 +77,10 @@ test("end to end with a fake Coingecko", async () => {
   const fakeFetch = async (url) => {
     const u = new URL(url);
     let body;
-    if (u.pathname.endsWith("/coins/categories/list")) body = data["/coins/categories/list"];
+    if (u.pathname.includes("/onchain/networks/solana/tokens/multi/")) {
+      const mints = decodeURIComponent(u.pathname.split("/multi/")[1]).split(",");
+      body = { data: mints.map((m) => ({ attributes: { address: m, total_reserve_in_usd: "1000000", volume_usd: { h24: m.startsWith("Minta") ? "500000" : "100000" } } })) };
+    } else if (u.pathname.endsWith("/coins/categories/list")) body = data["/coins/categories/list"];
     else if (u.pathname.endsWith("/coins/list")) body = data["/coins/list"];
     else if (u.searchParams.get("category")) body = data[u.searchParams.get("category")] ?? [];
     else body = data.ids;
@@ -92,7 +95,11 @@ test("end to end with a fake Coingecko", async () => {
   assert.equal(byId.depin.quadrant, "Leading");
   assert.ok(snap.insights.some((t) => t.startsWith("Rotating in: AI Agents")));
   assert.ok(snap.insights.some((t) => t.startsWith("Rotating out: Meme")));
+  assert.equal(byId["ai-agents"].onchain.tokensCovered, 6);
+  assert.equal(byId["ai-agents"].onchain.liquidityUsd, 6e6);
+  assert.ok(snap.insights.some((t) => t.startsWith("Most traded on Solana DEXes in the last 24h: AI Agents")));
   const html = pageHtml(snap);
+  assert.ok(html.includes("Solana DEX liquidity"));
   assert.ok(html.includes("Data by CoinGecko API"));
   assert.ok(chartSvg(snap).includes("<svg"));
   assert.ok(!html.includes("api-key"));
@@ -110,4 +117,15 @@ test("Solana-native vs bridged", () => {
 test("stable-like tokens are left out", () => {
   assert.equal(stableLike(row("susde", 1e9, 0, 0.3, 0.9)), true);
   assert.equal(stableLike(row("jitosol", 1e9, 1, -9, -21)), false);
+});
+
+test("attachOnchain sums liquidity and volume and computes shares", () => {
+  const rows = [{ topIds: ["a", "b"], marketCap: 1e8 }, { topIds: ["c"], marketCap: 1e8 }, { topIds: ["z"], marketCap: 1e6 }];
+  const mint = { a: "A", b: "B", c: "C" };
+  const oc = { A: { total_reserve_in_usd: "100", volume_usd: { h24: "30" } }, B: { total_reserve_in_usd: "50", volume_usd: { h24: "10" } }, C: { total_reserve_in_usd: "10", volume_usd: { h24: "60" } } };
+  attachOnchain(rows, mint, oc);
+  assert.equal(rows[0].onchain.liquidityUsd, 150);
+  assert.equal(rows[0].onchain.dexVolumeShare, 0.4);
+  assert.equal(rows[1].onchain.dexVolumeShare, 0.6);
+  assert.equal(rows[2].onchain, null);
 });

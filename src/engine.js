@@ -67,6 +67,7 @@ export function narrativeRow(narrative, marketRows, { solanaIds, excludeIds, sol
   return {
     id: narrative.id,
     name: narrative.name,
+    topIds: sorted.slice(0, 10).map((r) => r.id),
     members: members.length,
     marketCap: cap,
     volume24h: volume,
@@ -100,6 +101,41 @@ export function buildRotation({ narratives, marketsByCategory, solanaIds, exclud
 }
 
 const pct = (x) => (x === null ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
+
+// Adds Solana onchain DEX data to each narrative: liquidity and 24h DEX volume of its
+// top tokens (by market cap), from Coingecko onchain token data keyed by mint.
+export function attachOnchain(rows, mintById, onchainByMint) {
+  let totalVol = 0;
+  for (const r of rows) {
+    let liq = 0, vol = 0, covered = 0, cap = 0;
+    for (const id of r.topIds ?? []) {
+      const t = onchainByMint[mintById[id]];
+      if (!t) continue;
+      covered++;
+      liq += num(t.total_reserve_in_usd) ?? 0;
+      vol += num(t.volume_usd?.h24) ?? 0;
+    }
+    r.onchain = covered ? { tokensCovered: covered, liquidityUsd: liq, dexVolume24hUsd: vol } : null;
+    if (r.onchain) {
+      r.onchain.liquidityToCap = r.marketCap > 0 ? liq / r.marketCap : null;
+      totalVol += vol;
+    }
+  }
+  for (const r of rows) if (r.onchain) r.onchain.dexVolumeShare = totalVol > 0 ? r.onchain.dexVolume24hUsd / totalVol : null;
+  return rows;
+}
+
+export function onchainInsights(rows) {
+  const out = [];
+  const withVol = rows.filter((r) => r.onchain && !r.lowConfidence).sort((a, b) => b.onchain.dexVolume24hUsd - a.onchain.dexVolume24hUsd);
+  if (withVol[0])
+    out.push(`Most traded on Solana DEXes in the last 24h: ${withVol.slice(0, 2).map((r) => `${r.name} (${Math.round(r.onchain.dexVolumeShare * 100)}% of tracked DEX volume)`).join(", ")}.`);
+  const thin = rows.filter((r) => r.onchain && !r.lowConfidence && r.onchain.liquidityToCap !== null && r.onchain.liquidityToCap < 0.01 && r.marketCap > 5e7)
+    .sort((a, b) => a.onchain.liquidityToCap - b.onchain.liquidityToCap)[0];
+  if (thin)
+    out.push(`Thin onchain liquidity: ${thin.name} has only ${(thin.onchain.liquidityToCap * 100).toFixed(2)}% of its market cap in Solana DEX pools.`);
+  return out;
+}
 
 // Plain-English findings drawn only from the table, strongest signals first.
 export function insights(rows) {

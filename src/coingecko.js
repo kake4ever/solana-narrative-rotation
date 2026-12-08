@@ -45,6 +45,8 @@ export function createCoingecko(config, fetchImpl = globalThis.fetch) {
         `/coins/markets?vs_currency=usd&category=${encodeURIComponent(categoryId)}` +
           `&order=market_cap_desc&per_page=250&page=${page}&sparkline=false&price_change_percentage=24h,7d,30d`,
       ),
+    // Solana onchain data (DEX pools via GeckoTerminal): liquidity and 24h DEX volume, up to 30 mints a call.
+    solanaTokensMulti: (mints) => get(`/onchain/networks/solana/tokens/multi/${mints.map(encodeURIComponent).join(",")}`),
     coinMarkets: (ids) =>
       get(
         `/coins/markets?vs_currency=usd&ids=${ids.map(encodeURIComponent).join(",")}` +

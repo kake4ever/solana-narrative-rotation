@@ -63,7 +63,7 @@ export function pageHtml(snap, { status } = {}) {
   const rows = snap?.rows ?? [];
   const table = rows
     .map(
-      (r) => `<tr${r.lowConfidence ? ' class="thin"' : ""}><td><span class="dot" style="background:${COLORS[r.quadrant]}"></span>${esc(r.name)}${r.lowConfidence ? ' <small title="Few tokens, small market cap, or one token dominates">low confidence</small>' : ""}</td><td>${esc(r.quadrant)}</td><td class="n">${pct(r.vsSol.d7)}</td><td class="n">${pct(r.vsSol.d30)}</td><td class="n">${pct(r.ret.d1)}</td><td class="n">${r.breadth7 === null ? "n/a" : Math.round(r.breadth7 * 100) + "%"}</td><td class="n">${r.members}</td><td class="n">${usd(r.marketCap)}</td><td>${esc(r.topCoin.symbol)} ${Math.round((r.topCoin.share ?? 0) * 100)}%</td><td>${r.movers.map((m) => `${esc(m.symbol)} ${pct(m.d7)}`).join(", ")}</td></tr>`,
+      (r) => `<tr${r.lowConfidence ? ' class="thin"' : ""}><td><span class="dot" style="background:${COLORS[r.quadrant]}"></span>${esc(r.name)}${r.lowConfidence ? ' <small title="Few tokens, small market cap, or one token dominates">low confidence</small>' : ""}</td><td>${esc(r.quadrant)}</td><td class="n">${pct(r.vsSol.d7)}</td><td class="n">${pct(r.vsSol.d30)}</td><td class="n">${pct(r.ret.d1)}</td><td class="n">${r.breadth7 === null ? "n/a" : Math.round(r.breadth7 * 100) + "%"}</td><td class="n">${r.members}</td><td class="n">${usd(r.marketCap)}</td><td class="n">${r.onchain ? usd(r.onchain.liquidityUsd) : "n/a"}</td><td class="n">${r.onchain ? usd(r.onchain.dexVolume24hUsd) : "n/a"}</td><td>${esc(r.topCoin.symbol)} ${Math.round((r.topCoin.share ?? 0) * 100)}%</td><td>${r.movers.map((m) => `${esc(m.symbol)} ${pct(m.d7)}`).join(", ")}</td></tr>`,
     )
     .join("");
   const ins = (snap?.insights ?? []).map((t) => `<li>${esc(t)}</li>`).join("");
@@ -76,11 +76,12 @@ export function pageHtml(snap, { status } = {}) {
 ${snap ? `<p class="sub">SOL ${snap.sol.price ? "$" + snap.sol.price.toFixed(2) : ""}: ${pct(snap.sol.d7)} 7d, ${pct(snap.sol.d30)} 30d. Updated ${esc(snap.asOf)} UTC. ${rows.length} narratives.</p>` : `<p class="box">${esc(status ?? "First snapshot is loading. Refresh in a few minutes.")}</p>`}
 ${ins ? `<div class="box"><b>This week</b><ul>${ins}</ul></div>` : ""}
 ${snap ? `<img class="chart" src="/chart.svg?t=${encodeURIComponent(snap.asOf)}" alt="Rotation chart: 30-day vs 7-day return against SOL for each Solana narrative" width="760" height="560">` : ""}
-${snap ? `<h2>All narratives</h2><table><thead><tr><th>Narrative</th><th>Phase</th><th>7d vs SOL</th><th>30d vs SOL</th><th>24h</th><th>Up this week</th><th>Tokens</th><th>Market cap</th><th>Top token share</th><th>Top movers 7d</th></tr></thead><tbody>${table}</tbody></table>` : ""}
+${snap ? `<h2>All narratives</h2><table><thead><tr><th>Narrative</th><th>Phase</th><th>7d vs SOL</th><th>30d vs SOL</th><th>24h</th><th>Up this week</th><th>Tokens</th><th>Market cap</th><th>Solana DEX liquidity</th><th>DEX volume 24h</th><th>Top token share</th><th>Top movers 7d</th></tr></thead><tbody>${table}</tbody></table>` : ""}
 <div class="box"><b>How to read it</b><ul>
 <li><b>Improving</b>: lagged SOL over 30 days but beat it this week. Money may be rotating in.</li>
 <li><b>Leading</b>: beat SOL over both windows. <b>Weakening</b>: beat SOL over 30 days but fell behind this week. <b>Lagging</b>: behind on both.</li>
 <li>A narrative's return is its basket return, weighted by each token's market cap at the start of the window. Stablecoins, wrapped and bridged tokens are left out. Only Solana-native tokens count: Ethereum tokens with a bridged copy on Solana are left out.</li>
+<li>Solana DEX liquidity and 24h DEX volume are Solana onchain data for each narrative's top 10 tokens (by market cap), read by mint address from CoinGecko's onchain API.</li>
 <li>"Low confidence" means fewer than 5 tokens, under $5M market cap, or one token over 70% of the basket.</li>
 </ul></div>
 <p>JSON: <a href="/api/rotation">/api/rotation</a> · Chart: <a href="/chart.svg">/chart.svg</a></p>
